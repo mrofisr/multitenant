@@ -396,4 +396,4 @@ multitenant/
 
 ## License
 
-[Your license here]
+MIT License - see [LICENSE](LICENSE) for details. This is a proof-of-concept project; use freely, no warranty provided.
