@@ -1,0 +1,64 @@
+=== RUN   TestProxyE2E
+    proxy_test.go:74: ✓ Created tenant: E2E Test Tenant 1783559227881708811 (ID: 53df2961-7fbc-4606-9132-f91c73825199)
+    proxy_test.go:79: ✓ Created domain: e2e-test-1783559227887492420.labs.jawara.cloud (ID: 91944926-cfc2-499c-a917-d258d4cbdad3)
+    proxy_test.go:83: ✓ Created resource: test-backend:80/ (ID: 28afa5f0-8d49-4aa2-99d7-bef062176b52)
+    proxy_test.go:112: ✓ Request successfully proxied to backend
+    proxy_test.go:113: ✓ Response body matches: "e2e-test-backend-response\n"
+--- PASS: TestProxyE2E (0.02s)
+=== RUN   TestProxyE2E_UnregisteredDomain
+    proxy_test.go:143: ✓ Unregistered domain correctly returned 404
+    proxy_test.go:144: ✓ Error message: {"error":"unknown domain"}
+--- PASS: TestProxyE2E_UnregisteredDomain (0.00s)
+PASS
+ok  	github.com/mroifsr/multitenant/test/e2e	0.033s
+=== Manual E2E Verification ===
+
+1. Testing proxied request with registered domain:
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0*   Trying 127.0.0.1:8090...
+* Connected to 127.0.0.1 (127.0.0.1) port 8090
+> GET / HTTP/1.1
+> Host: e2e-test-1783559227887492420.labs.jawara.cloud
+> User-Agent: curl/8.5.0
+> Accept: */*
+> 
+< HTTP/1.1 200 OK
+< Accept-Ranges: bytes
+< Content-Length: 26
+< Content-Type: text/html
+< Date: Thu, 09 Jul 2026 01:07:27 GMT
+< Etag: "6a4ef411-1a"
+< Last-Modified: Thu, 09 Jul 2026 01:06:25 GMT
+< Server: nginx/1.31.2
+< 
+{ [26 bytes data]
+100    26  100    26    0     0   9679      0 --:--:-- --:--:-- --:--:-- 13000
+* Connection #0 to host 127.0.0.1 left intact
+e2e-test-backend-response
+
+2. Testing failure path with unregistered domain:
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0*   Trying 127.0.0.1:8090...
+* Connected to 127.0.0.1 (127.0.0.1) port 8090
+> GET / HTTP/1.1
+> Host: unregistered-manual-test.labs.jawara.cloud
+> User-Agent: curl/8.5.0
+> Accept: */*
+> 
+< HTTP/1.1 404 Not Found
+< Content-Type: application/json; charset=utf-8
+< Date: Thu, 09 Jul 2026 01:07:34 GMT
+< Content-Length: 26
+< 
+{ [26 bytes data]
+100    26  100    26    0     0  13184      0 --:--:-- --:--:-- --:--:-- 26000
+* Connection #0 to host 127.0.0.1 left intact
+{"error":"unknown domain"}
+=== Summary ===
+E2E test successfully validates:
+- Admin API creates tenant/domain/resource via HTTP POST to 127.0.0.1:8090
+- Proxy handler routes Host header to test-backend container
+- Happy path: 200 with proxied body from nginx
+- Failure path: 404 with {"error":"unknown domain"} for unregistered Host

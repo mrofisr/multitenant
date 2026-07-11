@@ -1,0 +1,5 @@
+.git
+.omo
+migrations
+*.md
+data/

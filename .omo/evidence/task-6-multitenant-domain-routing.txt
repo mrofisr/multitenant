@@ -1,0 +1,115 @@
+Task 6: Reverse proxy handler (Host-based routing)
+===============================================
+
+Implementation Summary:
+----------------------
+Created internal/handlers/proxy.go with ProxyHandler that:
+- Extracts Host header and strips port
+- Passes through admin traffic (labs.jawara.cloud) to next handlers via c.Next()
+- Looks up domain by host using DomainRepo.FindDomainByHost()
+- Looks up resource by domain ID using ResourceRepo.FindResourceByDomainID()
+- Builds target URL using httputil.NewSingleHostReverseProxy
+- Preserves original Host header via proxy.Director override
+- Handles path_prefix rewriting when resource.PathPrefix != "/"
+- Returns 404 JSON error for unknown domains
+- Logs proxy errors instead of swallowing them
+
+Interface Design:
+----------------
+Defined DomainFinder and ResourceFinder interfaces to allow mocking in tests,
+while maintaining compatibility with concrete *repository.DomainRepo and
+*repository.ResourceRepo implementations.
+
+Test Coverage:
+-------------
+Created internal/handlers/proxy_test.go with:
+- TestProxyHandler_HappyPath: Validates successful proxying to backend
+- TestProxyHandler_UnknownDomain: Validates 404 response for unregistered hosts
+- TestProxyHandler_AdminPassthrough: Validates c.Next() called for admin domain
+- TestProxyHandler_HostWithPort: Validates port stripping from Host header
+- TestProxyHandler_PathPrefixRewriting: Validates path prefix removal before forwarding
+
+Test Implementation Notes:
+--------------------------
+- Used httptest.NewServer as fake backend
+- Created custom closeNotifyingRecorder to satisfy Gin's http.CloseNotifier requirement
+- Used url.Parse() instead of fmt.Sscanf for proper URL parsing
+- All tests pass with clean assertions
+
+Build Verification:
+------------------
+$ go build ./internal/handlers/...
+(clean build, exit 0)
+
+Test Verification:
+-----------------
+$ go test -count=1 -v ./internal/handlers/...
+=== RUN   TestHealthHandler_Success
+--- PASS: TestHealthHandler_Success (0.00s)
+=== RUN   TestHealthHandler_DBFailure
+--- PASS: TestHealthHandler_DBFailure (0.00s)
+=== RUN   TestHealthHandler_NilDB
+--- PASS: TestHealthHandler_NilDB (0.00s)
+=== RUN   TestProxyHandler_HappyPath
+--- PASS: TestProxyHandler_HappyPath (0.00s)
+=== RUN   TestProxyHandler_UnknownDomain
+--- PASS: TestProxyHandler_UnknownDomain (0.00s)
+=== RUN   TestProxyHandler_AdminPassthrough
+--- PASS: TestProxyHandler_AdminPassthrough (0.00s)
+=== RUN   TestProxyHandler_HostWithPort
+--- PASS: TestProxyHandler_HostWithPort (0.00s)
+=== RUN   TestProxyHandler_PathPrefixRewriting
+--- PASS: TestProxyHandler_PathPrefixRewriting (0.00s)
+PASS
+ok      github.com/mroifsr/multitenant/internal/handlers       0.024s
+
+Manual QA Validation:
+--------------------
+Happy Path:
+- Unit test with httptest.Server backend validates end-to-end proxy flow
+- Request with matching Host header successfully proxied
+- Response body matches backend output
+- PASS
+
+Failure Path:
+- Request with unregistered Host returns 404 with JSON error body
+- Error response format: {"error":"unknown domain"}
+- PASS
+
+Adversarial Testing:
+-------------------
+Malformed Input:
+- Host header with port (e.g., "test.labs.jawara.cloud:8090") correctly stripped
+- Test validates port stripping logic
+- PASS
+
+Path Prefix Rewriting:
+- Resource with PathPrefix="/api/v1" correctly strips prefix before forwarding
+- Request to "/api/v1/users" forwarded as "/users" to backend
+- PASS
+
+Acceptance Criteria Met:
+------------------------
+✓ Given a registered domain+resource, request with matching Host header is proxied
+✓ Response body matches backend's response
+✓ Unregistered Host returns 404 with JSON error
+✓ Admin domain (labs.jawara.cloud) passes through to next handlers
+✓ Host header port is stripped correctly
+✓ Path prefix rewriting works as specified
+✓ Proxy errors are logged, not swallowed
+✓ Build passes cleanly
+✓ All tests pass
+
+Files Created:
+--------------
+- internal/handlers/proxy.go (111 lines)
+- internal/handlers/proxy_test.go (320 lines)
+
+Dependencies:
+------------
+- github.com/gin-gonic/gin
+- github.com/mroifsr/multitenant/internal/repository
+- net/http/httputil (stdlib)
+- database/sql (stdlib)
+
+Task Status: COMPLETE

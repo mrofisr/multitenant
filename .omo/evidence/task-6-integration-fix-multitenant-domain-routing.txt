@@ -1,0 +1,32 @@
+TASK 6 INTEGRATION FIX: Multitenant Domain Routing
+===================================================
+
+INVESTIGATION PHASE 1: Root Cause Analysis
+-------------------------------------------
+
+ROOT CAUSE: ProxyHandler was implemented in internal/handlers/proxy.go (Task 6) 
+and unit-tested in isolation, but was NEVER wired into cmd/api/main.go as global 
+middleware. This means tenant domain routing (the core feature) does not work 
+when the server runs.
+
+EVIDENCE:
+1. grep for ProxyHandler in main.go: NO MATCHES
+2. Only middleware registered: gin.Recovery() on line 42
+3. ProxyHandler import: MISSING from main.go
+4. Result: Requests to tenant domains (e.g., tenant1.labs.jawara.cloud) 
+   hit Gin's route tree, find no matching route, return generic 404
+
+FAILING INTEGRATION TEST PROOF:
+- Created TestProxyHandler_IntegrationGap in cmd/api/main_integration_test.go
+- Test sets up real Postgres DB with tenant+domain+resource
+- Builds FULL router via SetupRouter() (exactly as main.go does)
+- Request to "tenant1.labs.jawara.cloud" returns: 404 page not found
+- EXIT CODE: 1 (FAIL) - proves ProxyHandler not wired
+
+CONSTRUCTOR SIGNATURE CONFIRMED:
+func ProxyHandler(domainRepo DomainFinder, resourceRepo ResourceFinder) gin.HandlerFunc
+
+REQUIRED WIRING:
+r.Use(handlers.ProxyHandler(domainRepo, resourceRepo))
+
+NEXT: Wire ProxyHandler as global middleware BEFORE all route registrations

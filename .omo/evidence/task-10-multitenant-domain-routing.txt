@@ -1,0 +1,18 @@
+Verification Results for deployment/labs-wildcard.caddy
+
+Blocks found:
+5:labs.jawara.cloud {
+35:*.labs.jawara.cloud {
+
+Reverse proxy lines found:
+17:	reverse_proxy 127.0.0.1:8090 {
+47:	reverse_proxy 127.0.0.1:8090 {
+
+Security directives included in both blocks (count=2):
+coraza_waf blocks: 2
+protocols tls1.2 tls1.3: 2
+header -Server: 2
+
+Caddy validate partial output (showing correct structure but expected permission error for /var/log/caddy run by non-root):
+{"level":"info","ts":1783555300.7394772,"msg":"adapted config to JSON","adapter":"caddyfile"}
+Error: loading http app module: provision http: server srv0: setting up route handlers: route 0: loading handler modules: position 0: loading module 'subroute': provision http.handlers.subroute: setting up subroutes: route 0: loading handler modules: position 0: loading module 'waf': provision http.handlers.waf: invalid WAF config from audit log: open /var/log/caddy/coraza-labs-admin.log: permission denied

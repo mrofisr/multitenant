@@ -1,0 +1,33 @@
+===========================
+AUTOMATED VERIFICATION COMMANDS
+===========================
+
+$ cd /home/ubuntu/Documents/projects/multitenant && go build ./...
+EXIT: 0
+
+$ cd /home/ubuntu/Documents/projects/multitenant && go test ./internal/config/... -v
+=== RUN   TestLoad_Defaults
+--- PASS: TestLoad_Defaults (0.00s)
+=== RUN   TestLoad_WithEnvVars
+--- PASS: TestLoad_WithEnvVars (0.00s)
+PASS
+ok  	github.com/mroifsr/multitenant/internal/config	0.007s
+EXIT: 0
+
+$ cd /home/ubuntu/Documents/projects/multitenant && go vet ./...
+EXIT: 0
+
+===========================
+MANUAL-QA CHANNEL
+===========================
+
+Happy path:
+$ cd /home/ubuntu/Documents/projects/multitenant && API_KEY=test123 timeout 2 go run cmd/api/main.go
+2026/07/09 06:45:53 listening on :8090
+EXIT: 124
+
+Failure path:
+$ cd /home/ubuntu/Documents/projects/multitenant && unset API_KEY && go run cmd/api/main.go
+error: API_KEY environment variable is not set
+exit status 1
+EXIT: 1

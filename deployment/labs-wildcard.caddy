@@ -1,0 +1,78 @@
+# Caddy configuration for labs.jawara.cloud multitenant routing
+# This is a reference file - manually copy to /etc/caddy/sites/labs-wildcard.caddy
+#
+# NOTE: the on_demand_tls global option cannot live here - Caddy allows only
+# ONE global options block across the whole config, and it must be merged into
+# the main /etc/caddy/Caddyfile's existing global block instead. See README.md
+# for the exact snippet to add there.
+
+# Admin domain - serves dashboard and tenant management
+labs.jawara.cloud {
+	coraza_waf {
+		directives `
+			SecRuleEngine DetectionOnly
+			SecRequestBodyAccess On
+			SecResponseBodyAccess Off
+			SecAuditLog /var/log/caddy/coraza-labs-admin.log
+			SecAuditLogParts ABIJDEFHZ
+			SecAuditEngine RelevantOnly
+		`
+	}
+
+	reverse_proxy 127.0.0.1:8090 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	# Harden TLS
+	tls {
+		protocols tls1.2 tls1.3
+		ciphers TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+	}
+
+	# Strip server info
+	header -Server
+	header -X-Powered-By
+}
+
+# Tenant domains - serves all dynamically registered subdomains via On-Demand TLS
+https:// {
+	# tls is a site-scoped directive (configures the listener/handshake), not an
+	# HTTP handler, so it must live at the top level of the block, not inside handle.
+	tls {
+		on_demand
+		protocols tls1.2 tls1.3
+		ciphers TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+	}
+
+	# Only handle requests for labs.jawara.cloud subdomains (defense in depth)
+	@tenantHost host *.labs.jawara.cloud
+	handle @tenantHost {
+		coraza_waf {
+			directives `
+				SecRuleEngine DetectionOnly
+				SecRequestBodyAccess On
+				SecResponseBodyAccess Off
+				SecAuditLog /var/log/caddy/coraza-labs-tenant.log
+				SecAuditLogParts ABIJDEFHZ
+				SecAuditEngine RelevantOnly
+			`
+		}
+
+		reverse_proxy 127.0.0.1:8090 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+
+		# Strip server info
+		header -Server
+		header -X-Powered-By
+	}
+
+	# Default fallback for unrecognized domains that reach this catch-all
+	handle {
+		respond "Not Found" 404
+	}
+}

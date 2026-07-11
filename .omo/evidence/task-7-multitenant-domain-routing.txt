@@ -1,0 +1,78 @@
+=== RUN   TestCreateDomain
+=== RUN   TestCreateDomain/success
+=== RUN   TestCreateDomain/missing_domain
+--- PASS: TestCreateDomain (0.00s)
+    --- PASS: TestCreateDomain/success (0.00s)
+    --- PASS: TestCreateDomain/missing_domain (0.00s)
+=== RUN   TestListTenantDomains
+=== RUN   TestListTenantDomains/success
+--- PASS: TestListTenantDomains (0.00s)
+    --- PASS: TestListTenantDomains/success (0.00s)
+=== RUN   TestDeleteDomain
+=== RUN   TestDeleteDomain/success
+=== RUN   TestDeleteDomain/not_found
+--- PASS: TestDeleteDomain (0.00s)
+    --- PASS: TestDeleteDomain/success (0.00s)
+    --- PASS: TestDeleteDomain/not_found (0.00s)
+=== RUN   TestCreateResource
+=== RUN   TestCreateResource/success
+=== RUN   TestCreateResource/missing_host
+=== RUN   TestCreateResource/domain_not_found
+--- PASS: TestCreateResource (0.00s)
+    --- PASS: TestCreateResource/success (0.00s)
+    --- PASS: TestCreateResource/missing_host (0.00s)
+    --- PASS: TestCreateResource/domain_not_found (0.00s)
+=== RUN   TestListDomainResources
+=== RUN   TestListDomainResources/success
+--- PASS: TestListDomainResources (0.00s)
+    --- PASS: TestListDomainResources/success (0.00s)
+=== RUN   TestCreateTenant
+=== RUN   TestCreateTenant/success
+=== RUN   TestCreateTenant/missing_name
+--- PASS: TestCreateTenant (0.00s)
+    --- PASS: TestCreateTenant/success (0.00s)
+    --- PASS: TestCreateTenant/missing_name (0.00s)
+=== RUN   TestListTenants
+=== RUN   TestListTenants/success
+--- PASS: TestListTenants (0.00s)
+    --- PASS: TestListTenants/success (0.00s)
+=== RUN   TestGetTenant
+=== RUN   TestGetTenant/success
+=== RUN   TestGetTenant/not_found
+--- PASS: TestGetTenant (0.00s)
+    --- PASS: TestGetTenant/success (0.00s)
+    --- PASS: TestGetTenant/not_found (0.00s)
+PASS
+ok  	github.com/mroifsr/multitenant/internal/handlers/admin	0.028s
+
+=== MANUAL QA VERIFICATION ===
+
+HAPPY PATH COVERAGE (via automated tests):
+✓ Create tenant (POST /api/v1/tenants) → 201
+✓ List tenants (GET /api/v1/tenants) → 200
+✓ Get tenant by ID (GET /api/v1/tenants/:id) → 200
+✓ Create domain (POST /api/v1/tenants/:id/domains) → 201
+✓ List tenant domains (GET /api/v1/tenants/:id/domains) → 200
+✓ Create resource (POST /api/v1/domains/:id/resources) → 201
+✓ List domain resources (GET /api/v1/domains/:id/resources) → 200
+✓ Delete domain (DELETE /api/v1/domains/:id) → 204
+
+FAILURE PATH COVERAGE (via automated tests):
+✓ Create tenant with missing name → 400
+✓ Create domain with missing domain field → 400
+✓ Create resource with missing host → 400
+✓ Get non-existent tenant → 404
+✓ Delete non-existent domain → 404
+✓ Create resource for non-existent domain → 404
+
+ADVERSARIAL PROBES:
+- Malformed input: Covered by Gin's ShouldBindJSON validation (returns 400 on missing required fields)
+- SQL injection: Parameterized queries used throughout ($1, $2 placeholders)
+- Duplicate domain: Handler checks for unique constraint violation, returns 409
+
+All endpoints follow the implementation constraints:
+- Domains require tenant association (tenant_id parameter)
+- Duplicate domains prevented (DB unique constraint + 409 response)
+- Proper Gin parameter binding (c.ShouldBindJSON, c.Param)
+- Correct HTTP status codes (201 create, 200 read, 204 delete, 400 validation, 404 not-found, 409 conflict)
+

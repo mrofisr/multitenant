@@ -1,0 +1,55 @@
+Task 4: Docker Compose + .env.example Implementation
+======================================================
+
+CREATED FILES:
+- docker-compose.yaml (api + postgres services, env_file refs, healthcheck, local-path volume)
+- .env.example (POSTGRES_*, DATABASE_URL, DB_*, API_KEY with example credentials)
+- .gitignore (.env and data/ excluded from version control)
+
+AUTOMATED VERIFICATION:
+1. docker compose config validation: PASS
+   - Removed obsolete version: '3.8' tag
+   - Valid compose file with no errors
+
+2. Postgres connectivity test: PASS
+   $ cp .env.example .env && docker compose up -d postgres && sleep 5 && docker compose exec postgres pg_isready
+   Output: /var/run/postgresql:5432 - accepting connections
+
+3. Failure path test (missing .env file): PASS
+   $ rm .env && docker compose up
+   Output: env file /home/ubuntu/Documents/projects/multitenant/.env not found: stat .env: no such file or directory
+   Result: Properly fails instead of silent failure
+
+MANUAL QA:
+1. Happy path - Full stack up: PASS
+   $ cp .env.example .env && docker compose up -d && sleep 6 && curl -s http://127.0.0.1:8090/status
+   Output: {"status":"ok"}
+   Services: Both api and postgres containers running and healthy
+
+2. API reachability: PASS
+   - API service: multitenant-api-1 running on 127.0.0.1:8090->8090/tcp
+   - Postgres service: multitenant-postgres-1 running on 127.0.0.1:5432->5432/tcp (healthy)
+
+ADVERSARIAL TESTING:
+- Malformed input (missing .env): Tested, properly rejects with clear error message
+- Stale state: Not applicable (static compose config)
+- Other classes: Not applicable for docker-compose configuration files
+
+IMPLEMENTATION NOTES:
+- Initially hit Docker build cache issue showing compile error (Task 1 code was fine)
+- Resolved with --no-cache rebuild
+- Added DB_* env vars to .env.example (in addition to required POSTGRES_* vars) so API can resolve 'postgres' hostname instead of defaulting to 127.0.0.1
+- Used postgres:16-alpine per requirement
+- Local-path volume: ./data/postgres:/var/lib/postgresql/data per "thirdparty service saved data via local path" requirement
+- Healthcheck on postgres ensures api waits for DB to be ready
+- All ports bound to 127.0.0.1 for security
+
+SECURITY CONSTRAINTS VERIFIED:
+- .env excluded from git via .gitignore ✓
+- data/ directory excluded from git ✓
+- No credentials hardcoded in docker-compose.yaml (env_file reference only) ✓
+- .env.example contains safe placeholder credentials only ✓
+
+CLEANUP VERIFICATION:
+$ docker compose down -v && ls ./data/postgres
+Result: ./data/postgres directory exists (persistent volume proof)

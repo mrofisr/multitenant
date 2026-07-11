@@ -1,0 +1,41 @@
+=== TASK 5: DATABASE REPOSITORY LAYER ===
+Plan checkpoint: #5 (Database repository layer with app-level tenant isolation)
+
+=== BUILD VERIFICATION ===
+$ cd /home/ubuntu/Documents/projects/multitenant
+$ go build ./internal/repository/...
+(exit code: 0 - build successful)
+
+$ go vet ./internal/repository/...
+(exit code: 0 - no vet issues)
+
+=== HAPPY PATH TEST (isolation working correctly) ===
+=== RUN   TestTenantIsolation
+--- PASS: TestTenantIsolation (2.54s)
+PASS
+ok  	github.com/mroifsr/multitenant/internal/repository	2.550s
+
+=== FAILURE PATH TEST (isolation breach detection) ===
+Modified domain_repo.go ListTenantDomains to use 'WHERE $1 = $1' instead of 'WHERE tenant_id = $1'
+This simulates removing the tenant isolation filter.
+
+=== RUN   TestTenantIsolation
+    isolation_test.go:151: expected 1 domain for Tenant A, got 2
+    isolation_test.go:162: expected 1 domain for Tenant B, got 2
+    isolation_test.go:180: expected error when passing invalid UUID, got nil
+--- FAIL: TestTenantIsolation (2.55s)
+FAIL
+FAIL	github.com/mroifsr/multitenant/internal/repository	2.563s
+FAIL
+
+PROOF OF ISOLATION BREACH DETECTION:
+- Test expected 1 domain for Tenant A, got 2 (cross-tenant leak detected)
+- Test expected 1 domain for Tenant B, got 2 (cross-tenant leak detected)
+
+=== REVERT AND FINAL VERIFICATION ===
+Reverted domain_repo.go to correct 'WHERE tenant_id = $1' clause
+=== RUN   TestTenantIsolation
+--- PASS: TestTenantIsolation (2.54s)
+PASS
+ok  	github.com/mroifsr/multitenant/internal/repository	(cached)
+

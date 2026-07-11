@@ -1,0 +1,92 @@
+=== APPLYING MIGRATIONS ===
+Starting at Thu Jul  9 06:43:28 WIB 2026
+
+--- Migration 001: Create tenants ---
+CREATE TABLE
+--- Migration 002: Create tenant_domains ---
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+--- Migration 003: Create tenant_resources ---
+CREATE TABLE
+CREATE INDEX
+
+=== SCHEMA VERIFICATION ===
+                                                         Table "public.tenants"
+   Column   |           Type           | Collation | Nullable |      Default      | Storage  | Compression | Stats target | Description 
+------------+--------------------------+-----------+----------+-------------------+----------+-------------+--------------+-------------
+ id         | uuid                     |           | not null | gen_random_uuid() | plain    |             |              | 
+ name       | character varying(255)   |           | not null |                   | extended |             |              | 
+ is_active  | boolean                  |           | not null | true              | plain    |             |              | 
+ created_at | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+Indexes:
+    "tenants_pkey" PRIMARY KEY, btree (id)
+    "tenants_name_key" UNIQUE CONSTRAINT, btree (name)
+Referenced by:
+    TABLE "tenant_domains" CONSTRAINT "tenant_domains_tenant_id_fkey" FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+    TABLE "tenant_resources" CONSTRAINT "tenant_resources_tenant_id_fkey" FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+Access method: heap
+
+                                                     Table "public.tenant_domains"
+   Column   |           Type           | Collation | Nullable |      Default      | Storage  | Compression | Stats target | Description 
+------------+--------------------------+-----------+----------+-------------------+----------+-------------+--------------+-------------
+ id         | uuid                     |           | not null | gen_random_uuid() | plain    |             |              | 
+ tenant_id  | uuid                     |           | not null |                   | plain    |             |              | 
+ domain     | character varying(255)   |           | not null |                   | extended |             |              | 
+ is_active  | boolean                  |           | not null | true              | plain    |             |              | 
+ created_at | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+Indexes:
+    "tenant_domains_pkey" PRIMARY KEY, btree (id)
+    "idx_tenant_domains_domain" btree (domain)
+    "idx_tenant_domains_tenant" btree (tenant_id)
+    "tenant_domains_domain_key" UNIQUE CONSTRAINT, btree (domain)
+Foreign-key constraints:
+    "tenant_domains_tenant_id_fkey" FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+Referenced by:
+    TABLE "tenant_resources" CONSTRAINT "tenant_resources_domain_id_fkey" FOREIGN KEY (domain_id) REFERENCES tenant_domains(id) ON DELETE CASCADE
+Access method: heap
+
+                                                           Table "public.tenant_resources"
+   Column    |           Type           | Collation | Nullable |            Default             | Storage  | Compression | Stats target | Description 
+-------------+--------------------------+-----------+----------+--------------------------------+----------+-------------+--------------+-------------
+ id          | uuid                     |           | not null | gen_random_uuid()              | plain    |             |              | 
+ tenant_id   | uuid                     |           | not null |                                | plain    |             |              | 
+ domain_id   | uuid                     |           | not null |                                | plain    |             |              | 
+ host        | character varying(255)   |           | not null | '127.0.0.1'::character varying | extended |             |              | 
+ port        | integer                  |           | not null |                                | plain    |             |              | 
+ path_prefix | character varying(255)   |           | not null | '/'::character varying         | extended |             |              | 
+ created_at  | timestamp with time zone |           | not null | now()                          | plain    |             |              | 
+Indexes:
+    "tenant_resources_pkey" PRIMARY KEY, btree (id)
+    "idx_tenant_resources_tenant" btree (tenant_id)
+Check constraints:
+    "tenant_resources_port_check" CHECK (port > 0 AND port < 65536)
+Foreign-key constraints:
+    "tenant_resources_domain_id_fkey" FOREIGN KEY (domain_id) REFERENCES tenant_domains(id) ON DELETE CASCADE
+    "tenant_resources_tenant_id_fkey" FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+Access method: heap
+
+
+=== DUPLICATE APPLY TEST (should fail) ===
+psql:migrations/001_create_tenants.up.sql:6: ERROR:  relation "tenants" already exists
+
+=== UNIQUE CONSTRAINT TEST ===
+INSERT 0 1
+Attempting duplicate tenant name insertion (should fail):
+ERROR:  duplicate key value violates unique constraint "tenants_name_key"
+DETAIL:  Key (name)=(acme) already exists.
+
+=== APPLYING DOWN MIGRATIONS (reverse order: 003, 002, 001) ===
+DROP TABLE
+DROP TABLE
+DROP TABLE
+
+=== VERIFYING ALL TABLES DROPPED ===
+Did not find any relations.
+
+=== CLEANUP: STOPPING DOCKER CONTAINER ===
+mt-test-pg
+
+=== VERIFYING CONTAINER CLEANUP ===
+Exit code: 1
+Git status check skipped: git commands are blocked in this environment (permission denied by rules).

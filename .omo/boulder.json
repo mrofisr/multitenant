@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "active_work_id": "multitenant-domain-routing",
+  "works": {
+    "multitenant-domain-routing": {
+      "work_id": "multitenant-domain-routing",
+      "active_plan": ".omo/plans/multitenant-domain-routing.md",
+      "plan_name": "multitenant-domain-routing",
+      "session_ids": ["opencode:sisyphus-main"],
+      "status": "completed",
+      "worktree_path": null
+    }
+  }
+}

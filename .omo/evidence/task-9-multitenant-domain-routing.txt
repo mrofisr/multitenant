@@ -1,0 +1,9 @@
+=== RUN   TestHealthHandler_Success
+--- PASS: TestHealthHandler_Success (0.00s)
+=== RUN   TestHealthHandler_DBFailure
+--- PASS: TestHealthHandler_DBFailure (0.00s)
+=== RUN   TestHealthHandler_NilDB
+--- PASS: TestHealthHandler_NilDB (0.00s)
+PASS
+ok  	github.com/mroifsr/multitenant/internal/handlers	0.017s
+?   	github.com/mroifsr/multitenant/internal/handlers/admin	[no test files]

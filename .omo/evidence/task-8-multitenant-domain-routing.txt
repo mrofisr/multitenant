@@ -1,0 +1,36 @@
+=== go build ./internal/middleware/... ===
+
+=== go vet ./internal/middleware/... ===
+
+=== go test -v ./internal/middleware/... ===
+=== RUN   TestAPIKeyAuth
+=== RUN   TestAPIKeyAuth/valid_API_key
+=== RUN   TestAPIKeyAuth/wrong_API_key
+=== RUN   TestAPIKeyAuth/missing_API_key
+=== RUN   TestAPIKeyAuth/empty_API_key
+=== RUN   TestAPIKeyAuth/very_long_API_key
+=== RUN   TestAPIKeyAuth/unicode_in_API_key
+--- PASS: TestAPIKeyAuth (0.00s)
+    --- PASS: TestAPIKeyAuth/valid_API_key (0.00s)
+    --- PASS: TestAPIKeyAuth/wrong_API_key (0.00s)
+    --- PASS: TestAPIKeyAuth/missing_API_key (0.00s)
+    --- PASS: TestAPIKeyAuth/empty_API_key (0.00s)
+    --- PASS: TestAPIKeyAuth/very_long_API_key (0.00s)
+    --- PASS: TestAPIKeyAuth/unicode_in_API_key (0.00s)
+=== RUN   TestAPIKeyAuth_TimingSafety
+=== RUN   TestAPIKeyAuth_TimingSafety/key_length_short
+=== RUN   TestAPIKeyAuth_TimingSafety/key_length_medium-length-key
+=== RUN   TestAPIKeyAuth_TimingSafety/key_length_very-long-incorrect-key-that-should-not-match
+--- PASS: TestAPIKeyAuth_TimingSafety (0.00s)
+    --- PASS: TestAPIKeyAuth_TimingSafety/key_length_short (0.00s)
+    --- PASS: TestAPIKeyAuth_TimingSafety/key_length_medium-length-key (0.00s)
+    --- PASS: TestAPIKeyAuth_TimingSafety/key_length_very-long-incorrect-key-that-should-not-match (0.00s)
+PASS
+ok  	github.com/mroifsr/multitenant/internal/middleware	0.021s
+=== Final verification ===
+
+Build status:
+✓ Build successful
+
+Test status:
+ok  	github.com/mroifsr/multitenant/internal/middleware	0.029s

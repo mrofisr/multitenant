@@ -1,0 +1,15 @@
+# Environment variables (contains secrets, never commit)
+.env
+
+# Postgres local-path volume data
+data/
+
+# Go build artifacts
+/bin/
+/dist/
+*.test
+*.out
+
+# IDE
+.vscode/
+.idea/

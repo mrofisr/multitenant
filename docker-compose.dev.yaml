@@ -1,0 +1,23 @@
+# Development override for docker-compose
+# Usage: docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d
+services:
+  api:
+    # Run the API with Go directly mapped for live-reload via air/nodemon
+    # (Requires having go installed locally, or mounting a specific dev image)
+    # For now, simply expose the port directly without rebuilding the image
+    build:
+      context: .
+      target: builder
+    command: go run ./cmd/api/main.go
+    volumes:
+      - .:/src
+    environment:
+      - GIN_MODE=debug
+    # In dev, we don't strictly need to bind to localhost only if developing remotely
+    ports:
+      - "8090:8090"
+
+  postgres:
+    # Expose postgres port globally in dev so standard DB tools can connect
+    ports:
+      - "5432:5432"
